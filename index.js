@@ -21,27 +21,60 @@ db.connect()
   .then(() => console.log("Connected to DB"))
   .catch((err) => console.error("DB connection error", err));
 
-let items = [
-  { id: 1, title: "Buy milk" },
-  { id: 2, title: "Finish homework" },
-];
+// Items will be fetched from the database, not hardcoded.
 
-app.get("/", (req, res) => {
-  res.render("index.ejs", {
-    listTitle: "Today",
-    listItems: items,
-  });
+app.get("/", async (req, res) => {
+  try {
+    const result = await db.query("SELECT * FROM items ORDER BY id");
+    const items = result.rows;
+    res.render("index.ejs", {
+      listTitle: "Today",
+      listItems: items,
+    });
+  } catch (err) {
+    console.error("Error fetching items from DB", err);
+    res.status(500).send("Database error");
+  }
 });
 
-app.post("/add", (req, res) => {
-  const item = req.body.newItem;
-  items.push({ title: item });
-  res.redirect("/");
+app.post("/add", async (req, res) => {
+  try {
+    const item = req.body.newItem;
+    // items.push({ title: item });
+    await db.query("INSERT INTO items (title) VALUES ($1)", [item]);
+    res.redirect("/");
+  } catch (err) {
+    console.error("Error inserting item:", err);
+    res.status(500).send("Database error");
+  }
 });
 
-app.post("/edit", (req, res) => {});
+app.post("/edit", async (req, res) => {
+  try {
+    const updatedItemId = req.body.updatedItemId;
+    const updatedItemTitle = req.body.updatedItemTitle;
 
-app.post("/delete", (req, res) => {});
+    await db.query("UPDATE items SET title = $1 WHERE id = $2", [
+      updatedItemTitle,
+      updatedItemId,
+    ]);
+    res.redirect("/");
+  } catch (err) {
+    console.error("Error inserting item:", err);
+    res.status(500).send("Database error");
+  }
+});
+
+app.post("/delete", async (req, res) => {
+  try {
+    const deleteItemId = req.body.deleteItemId;
+    await db.query("DELETE FROM items WHERE id=$1", [deleteItemId]);
+    res.redirect("/");
+  } catch (err) {
+    console.error("Error inserting item:", err);
+    res.status(500).send("Database error");
+  }
+});
 
 app.listen(port, () => {
   console.log(`Server running on port ${port}`);
