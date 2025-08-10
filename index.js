@@ -1,11 +1,25 @@
 import express from "express";
-import bodyParser from "body-parser";
+import pg from "pg";
+import dotenv from "dotenv";
+
+dotenv.config();
 
 const app = express();
-const port = 3000;
+const port = process.env.PORT || 3000;
 
-app.use(bodyParser.urlencoded({ extended: true }));
+app.use(express.urlencoded({ extended: true }));
 app.use(express.static("public"));
+
+const db = new pg.Client({
+  connectionString: process.env.DATABASE_URL,
+  ssl: {
+    rejectUnauthorized: false, // Required for Render & Supabase
+  },
+});
+
+db.connect()
+  .then(() => console.log("Connected to DB"))
+  .catch((err) => console.error("DB connection error", err));
 
 let items = [
   { id: 1, title: "Buy milk" },
